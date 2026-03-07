@@ -87,4 +87,15 @@ public class NoteController {
         return new ResponseEntity<>(notes, HttpStatus.OK);
     }
 
+    @PostMapping("/{noteId}/chat")
+    public ResponseEntity<String> startChat(@AuthenticationPrincipal UserDetails user, @PathVariable("noteId") Long noteId) {
+        String username = user.getUsername();
+        String ack = noteService.sendToChatbot(username, noteId);
+        
+        return new ResponseEntity<>(ack, HttpStatus.OK );
+        // else 
+        //     return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+
 } 

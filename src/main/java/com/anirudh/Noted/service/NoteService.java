@@ -6,8 +6,10 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.anirudh.Noted.feign.ChatbotClient;
 import com.anirudh.Noted.model.Notes;
 import com.anirudh.Noted.model.User;
+import com.anirudh.Noted.model.dto.ChatNote;
 import com.anirudh.Noted.model.dto.Note;
 import com.anirudh.Noted.repo.NoteRepo;
 import com.anirudh.Noted.repo.UserRepo;
@@ -17,6 +19,9 @@ public class NoteService {
 
     @Autowired
     private NoteRepo noteRepo;
+
+    @Autowired
+    private ChatbotClient chatbotClient;
 
     @Autowired
     private UserRepo userRepo;
@@ -61,7 +66,7 @@ public class NoteService {
     }
 
     public Notes restoreNote(String username, Long noteId) {
-User user = userRepo.findByUserName(username);
+        User user = userRepo.findByUserName(username);
         Notes note = noteRepo.findBynoteIdAndUser(noteId, user).orElse(null);
 
         if (note != null)
@@ -77,6 +82,20 @@ User user = userRepo.findByUserName(username);
         User user = userRepo.findByUserName(username);
         return noteRepo.searchNotes(user, keyword);
         
+    }
+
+    public String sendToChatbot(String username, long noteId) {
+
+        User user = userRepo.findByUserName(username);
+        Notes userNote = noteRepo.findBynoteIdAndUser(noteId, user).orElse(null);
+        ChatNote note = new ChatNote(
+            userNote.getNoteId(),
+            userNote.getTitle(),
+            userNote.getContent()
+        );
+
+        String ack = chatbotClient.ingestNote(note);
+        return ack;
     }
 
 }
