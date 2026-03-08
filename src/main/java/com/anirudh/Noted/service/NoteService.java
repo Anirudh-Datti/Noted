@@ -9,8 +9,10 @@ import org.springframework.stereotype.Service;
 import com.anirudh.Noted.feign.ChatbotClient;
 import com.anirudh.Noted.model.Notes;
 import com.anirudh.Noted.model.User;
+import com.anirudh.Noted.model.dto.ChatMessage;
 import com.anirudh.Noted.model.dto.ChatNote;
 import com.anirudh.Noted.model.dto.Note;
+import com.anirudh.Noted.model.dto.SummaryRequest;
 import com.anirudh.Noted.repo.NoteRepo;
 import com.anirudh.Noted.repo.UserRepo;
 
@@ -56,11 +58,12 @@ public class NoteService {
         User user = userRepo.findByUserName(username);
         Notes note = noteRepo.findBynoteIdAndUser(noteId, user).orElse(null);
 
-        if (note != null)
-            note.setDeleted(true);
-            note.setDeletedOn(LocalDateTime.now());
-            noteRepo.save(note);
-
+        if (note == null)
+            return null;
+        
+        note.setDeleted(true);
+        note.setDeletedOn(LocalDateTime.now());
+        noteRepo.save(note);
         return note;
 
     }
@@ -69,11 +72,11 @@ public class NoteService {
         User user = userRepo.findByUserName(username);
         Notes note = noteRepo.findBynoteIdAndUser(noteId, user).orElse(null);
 
-        if (note != null)
-            note.setDeleted(false);
-            note.setDeletedOn(null);
-            noteRepo.save(note);
-
+        if (note == null)
+            return null;
+        note.setDeleted(false);
+        note.setDeletedOn(null);
+        noteRepo.save(note);
         return note;
     }
 
@@ -96,6 +99,30 @@ public class NoteService {
 
         String ack = chatbotClient.ingestNote(note);
         return ack;
+    }
+
+    public String sendChatMessage(ChatMessage chatMessage, String username) {
+        User user = userRepo.findByUserName(username);
+        Notes userNote = noteRepo.findBynoteIdAndUser(chatMessage.noteId(), user).orElse(null);
+
+        if (userNote != null)
+            return chatbotClient.sendMessage(chatMessage);
+        return "Invalid user";
+    }
+
+    public String summarize(String username, Long noteId) {
+        User user = userRepo.findByUserName(username);
+        Notes userNote = noteRepo.findBynoteIdAndUser(noteId, user).orElse(null);
+
+        if (userNote != null) {
+            String content = userNote.getTitle() + "\n" + userNote.getContent();
+            SummaryRequest request = new SummaryRequest(
+                content
+            );
+            return chatbotClient.summarize(request);
+        }
+            
+        return "Invalid user";
     }
 
 }
