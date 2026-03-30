@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.anirudh.Exceptions.AiServiceUnavailableException;
 import com.anirudh.Noted.feign.ChatbotClient;
 import com.anirudh.Noted.model.Notes;
 import com.anirudh.Noted.model.User;
@@ -91,14 +92,20 @@ public class NoteService {
 
         User user = userRepo.findByUserName(username);
         Notes userNote = noteRepo.findBynoteIdAndUser(noteId, user).orElse(null);
+        if (userNote == null) {
+            return "Invalid user";
+        }
         ChatNote note = new ChatNote(
             userNote.getNoteId(),
             userNote.getTitle(),
             userNote.getContent()
         );
-
-        String ack = chatbotClient.ingestNote(note);
-        return ack;
+        try{
+            String ack = chatbotClient.ingestNote(note);
+            return ack;
+        }catch(Exception e) {
+            throw new AiServiceUnavailableException(e);
+        }
     }
 
     public String sendChatMessage(ChatMessage chatMessage, String username) {
@@ -106,7 +113,12 @@ public class NoteService {
         Notes userNote = noteRepo.findBynoteIdAndUser(chatMessage.noteId(), user).orElse(null);
 
         if (userNote != null)
-            return chatbotClient.sendMessage(chatMessage);
+            try{
+                return chatbotClient.sendMessage(chatMessage);
+            }catch(Exception e){
+                throw new AiServiceUnavailableException(e);
+            }
+            
         return "Invalid user";
     }
 
@@ -119,7 +131,12 @@ public class NoteService {
             SummaryRequest request = new SummaryRequest(
                 content
             );
-            return chatbotClient.summarize(request);
+            try {
+                return chatbotClient.summarize(request);
+            } catch (Exception e) {
+                throw new AiServiceUnavailableException(e);
+            }
+            
         }
             
         return "Invalid user";
