@@ -2,6 +2,7 @@ package com.anirudh.Noted.controller;
 
 import com.anirudh.Noted.model.Notes;
 import com.anirudh.Noted.service.NoteService;
+import com.anirudh.Noted.model.dto.ChatMessage;
 import com.anirudh.Noted.model.dto.Note;
 
 import java.util.List;
@@ -85,6 +86,39 @@ public class NoteController {
         List<Notes> notes = noteService.searchNotes(username, keyword);
         System.out.println("searching for: " + keyword);
         return new ResponseEntity<>(notes, HttpStatus.OK);
+    }
+
+    @GetMapping("/{noteId}/chat")
+    public ResponseEntity<String> startChat(@AuthenticationPrincipal UserDetails user, @PathVariable("noteId") Long noteId) {
+        String username = user.getUsername();
+        
+        String ack = noteService.sendToChatbot(username, noteId);
+        
+        return new ResponseEntity<>(ack, HttpStatus.OK );
+        // else 
+        //     return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @PostMapping("/sendMessage")
+    public ResponseEntity<String> sendChatMessage(@AuthenticationPrincipal UserDetails user, @RequestBody ChatMessage chatMessage) {
+        String username = user.getUsername();
+
+        String AiResponse = noteService.sendChatMessage(chatMessage, username);
+
+        if (AiResponse!="invalid user")
+            return new ResponseEntity<>(AiResponse, HttpStatus.OK);
+        return new ResponseEntity<>(AiResponse, HttpStatus.FORBIDDEN);
+    }
+
+    @PostMapping("/{noteId}/summarize")
+    public ResponseEntity<String> summarize(@AuthenticationPrincipal UserDetails user, @PathVariable Long noteId) {
+        String username = user.getUsername();
+
+        String summary = noteService.summarize(username, noteId);
+
+        if (summary != "Invalid user")
+            return new ResponseEntity<>(summary, HttpStatus.OK);
+        return new ResponseEntity<>(summary, HttpStatus.FORBIDDEN);
     }
 
 } 
